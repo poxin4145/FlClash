@@ -16,12 +16,18 @@ class Navigation implements NavigationPort {
     bool capturing = false,
     bool trafficStatistics = false,
   }) {
-    // Lite build: only the connection switch and the YAML profiles remain.
+    // Lite build: connection switch, the connection log (filterable by app)
+    // and the YAML profiles.
     return [
       NavigationItem(
         glyph: AppGlyphs.dashboard,
         label: PageLabel.dashboard,
         builder: (_) => const DashboardView(),
+      ),
+      NavigationItem(
+        glyph: AppGlyphs.requests,
+        label: PageLabel.requests,
+        builder: (_) => const RequestsView(),
       ),
       NavigationItem(
         glyph: AppGlyphs.profiles,
