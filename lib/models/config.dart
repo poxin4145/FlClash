@@ -107,7 +107,8 @@ const defaultFilters = [
 ];
 
 const defaultAppSettingProps = AppSettingProps();
-const defaultVpnProps = VpnProps();
+// Lite: start as a local proxy (no VPN); the dashboard VPN switch turns TUN mode on.
+const defaultVpnProps = VpnProps(enable: false);
 const defaultTailscale = Tailscale();
 const defaultAuthenticationProps = AuthenticationProps();
 const defaultNetworkProps = NetworkProps();
@@ -154,6 +155,7 @@ const List<DashboardWidget> defaultDashboardWidgets = [
 /// addable.
 const List<DashboardWidget> androidDefaultDashboardWidgets = [
   DashboardWidget.currentOutbound,
+  DashboardWidget.vpnButton,
   DashboardWidget.profiles,
 ];
 
