@@ -154,10 +154,7 @@ const List<DashboardWidget> defaultDashboardWidgets = [
 /// addable.
 const List<DashboardWidget> androidDefaultDashboardWidgets = [
   DashboardWidget.currentOutbound,
-  DashboardWidget.networkSpeed,
-  DashboardWidget.outboundMode,
   DashboardWidget.profiles,
-  DashboardWidget.proxyGroups,
 ];
 
 /// The field default keeps the shared list because it must be const.

@@ -82,6 +82,7 @@ flutter:
   generate: true
   assets:
     - assets/data/
+    - assets/lite/
     - assets/fonts/
     - assets/images/
     - assets/images/avatar/

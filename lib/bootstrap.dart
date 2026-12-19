@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:fl_clash/common/boot_record.dart';
 import 'package:fl_clash/common/common.dart';
@@ -13,7 +15,6 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
-import 'package:fl_clash/views/disclaimer.dart';
 import 'package:fl_clash/views/navigation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
@@ -173,6 +174,7 @@ class Bootstrap {
     if (!await _handlerDisclaimer()) {
       return;
     }
+    await _ensureLiteProfile();
     await _showCrashRecoveryTip();
     if (_resetMixedPort case final value?) {
       dialogs.showMixedPortReset(
@@ -241,34 +243,44 @@ class Bootstrap {
     await _container.read(systemActionProvider.notifier).handleExit(false);
   }
 
-  /// Unattended desktop installs, such as a container nobody watches, accept
-  /// up front: the core only starts after the disclaimer is accepted.
-  bool get _isDisclaimerAcceptedByEnvironment =>
-      system.isDesktop &&
-      Platform.environment['FLCLASH_ACCEPT_DISCLAIMER'] == '1';
-
-  /// Android's exit only finishes the activity, so Dart keeps running after
-  /// [SystemAction.handleExit] returns and must not go on to start the app.
+  /// Lite build: the first-run disclaimer is accepted automatically so the
+  /// only thing the user has to do is flip the VPN switch.
   Future<bool> _handlerDisclaimer() async {
     final acceptedVersion = _container.read(
       appSettingProvider.select((state) => state.acceptedDisclaimerVersion),
     );
-    if (acceptedVersion >= disclaimerVersion) {
-      return true;
+    if (acceptedVersion < disclaimerVersion) {
+      _container
+          .read(appSettingProvider.notifier)
+          .update(
+            (state) =>
+                state.copyWith(acceptedDisclaimerVersion: disclaimerVersion),
+          );
     }
-    final isDisclaimerAccepted =
-        _isDisclaimerAcceptedByEnvironment || await requestDisclaimerConsent();
-    if (!isDisclaimerAccepted) {
-      await _container.read(systemActionProvider.notifier).handleExit();
-      return false;
-    }
-    _container
-        .read(appSettingProvider.notifier)
-        .update(
-          (state) =>
-              state.copyWith(acceptedDisclaimerVersion: disclaimerVersion),
-        );
     return true;
+  }
+
+  /// Lite build: ship a ready-to-use "去广告" profile (all direct, ad domains
+  /// rejected) on a fresh install, so the app works without importing a YAML.
+  Future<void> _ensureLiteProfile() async {
+    try {
+      if (_container.read(profilesProvider).isNotEmpty) {
+        return;
+      }
+      final yaml = await rootBundle.loadString('assets/lite/hongguo.yaml');
+      final profile = await Profile.normal(label: '红果去广告').saveFile(
+        Uint8List.fromList(utf8.encode(yaml)),
+        validate: (path, key) async => null,
+      );
+      _container.read(profilesActionProvider.notifier).putProfile(profile);
+      _container.read(currentProfileIdProvider.notifier).value = profile.id;
+      commonPrint.log('lite: seeded default profile ${profile.id}');
+    } catch (error) {
+      commonPrint.log(
+        'lite: seed default profile failed: $error',
+        logLevel: LogLevel.warning,
+      );
+    }
   }
 }
 

@@ -1,0 +1,33 @@
+# FlClash Lite 内置配置：全部直连 + 拦截红果免费短剧广告域名
+# 想加规则直接在 FlClash 里编辑这份 YAML 即可（rules 里一条一行）
+mode: rule
+log-level: info
+
+dns:
+  enable: true
+  enhanced-mode: fake-ip
+  nameserver:
+    - https://doh.pub/dns-query
+    - https://dns.alidns.com/dns-query
+
+# 域名嗅探：红果走字节 HTTPDNS 可能直连 IP，靠 TLS SNI 才能命中域名规则
+sniffer:
+  enable: true
+  sniff:
+    TLS:
+      ports: [443, 8443]
+    HTTP:
+      ports: [80, 8080-8880]
+
+rules:
+  # 红果免费短剧 广告接口（主域名 + 调度别名）
+  - DOMAIN,ad.zijieapi.com,REJECT
+  - DOMAIN,ads.zijieapi.com,REJECT
+  - DOMAIN-KEYWORD,ads5-normal,REJECT
+  - DOMAIN-KEYWORD,ads3-normal,REJECT
+  # 穿山甲系（可选）
+  - DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT
+  - DOMAIN-SUFFIX,pangolin-sdk-toutiao-b.com,REJECT
+  - DOMAIN-SUFFIX,pangle.io,REJECT
+  # 其余全部直连
+  - MATCH,DIRECT
